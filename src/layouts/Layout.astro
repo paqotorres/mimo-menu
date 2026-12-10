@@ -8,7 +8,7 @@ interface Props {
 
 const {
   title,
-  description = 'Conoce las instalaciones de Mimo Estudio & Barra en nuestro Open House, 27 y 28 de noviembre.',
+  description = 'El menú de Mimo Estudio & Barra: café, bebidas frías, postres y extras.',
 } = Astro.props;
 ---
 
@@ -26,14 +26,14 @@ const {
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content="https://mimoestudio.mx/og-open-house.jpg" />
+    <meta property="og:image" content="https://mimoestudio.mx/og-menu.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:url" content="https://mimoestudio.mx/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content="https://mimoestudio.mx/og-open-house.jpg" />
+    <meta name="twitter:image" content="https://mimoestudio.mx/og-menu.jpg" />
   </head>
   <body>
     <slot />
