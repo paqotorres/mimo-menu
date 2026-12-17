@@ -1731,6 +1731,10 @@ export function createExplorer(opts: {
   el.addEventListener('lostpointercapture', dropPtr);
   for (const ev of ['dragstart', 'selectstart', 'contextmenu'] as const) host.addEventListener(ev, (e) => e.preventDefault());
   el.addEventListener('pointerleave', () => (cursor.visible = false));
+  // Mismo caso en el lienzo: sin esto, doble toque o pellizco agrandan la página en vez de mover la cámara.
+  // En el video de la portada (cine) no, para que la página siga haciendo scroll.
+  const noNativeCanvas = (e: TouchEvent) => !cine && e.cancelable && e.preventDefault();
+  for (const ev of ['touchstart', 'touchmove'] as const) el.addEventListener(ev, noNativeCanvas, { passive: false });
   el.addEventListener(
     'wheel',
     (e) => {
@@ -1803,6 +1807,10 @@ export function createExplorer(opts: {
       if (mode !== 'recorrido') setMode('recorrido', zone ?? 'barra');
     });
     j.addEventListener('pointermove', (e) => e.pointerId === jid && setJ(e));
+    // Safari en iPhone: tocar dos veces y arrastrar hace zoom a la página (y touch-action no lo evita).
+    // Cancelar los toques nativos del joystick lo impide; los pointer events siguen funcionando.
+    const noNative = (e: TouchEvent) => e.cancelable && e.preventDefault();
+    for (const ev of ['touchstart', 'touchmove', 'touchend'] as const) j.addEventListener(ev, noNative, { passive: false });
     const rel = () => {
       jid = -1;
       joy.x = joy.y = 0;

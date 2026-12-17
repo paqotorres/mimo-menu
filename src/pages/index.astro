@@ -1500,6 +1500,16 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
       document.body.classList.remove('viewing');
     }
 
+    /* Mientras el recorrido está abierto, Safari no debe agrandar la página con el pellizco:
+       el pellizco ya acerca la vista aérea. Fuera del recorrido el zoom del navegador sigue normal. */
+    const stopGesture = (e: Event) => e.preventDefault();
+    function noPageZoom(on: boolean) {
+      for (const ev of ['gesturestart', 'gesturechange']) {
+        if (on) document.addEventListener(ev, stopGesture, { passive: false });
+        else document.removeEventListener(ev, stopGesture);
+      }
+    }
+
     /* ---------- Explorador 3D (vista aérea + recorrido) ---------- */
     const explorer = $<HTMLDivElement>('explorer');
     const xLoading = $<HTMLDivElement>('x-loading');
@@ -1680,6 +1690,7 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
       if (entering) {
         explorer.hidden = false;
         document.body.classList.add('exploring');
+        noPageZoom(true);
         playHero(false);
         showLoader();
       }
@@ -1704,6 +1715,7 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
     function closeExplorer() {
       explorer.hidden = true;
       document.body.classList.remove('exploring');
+      noPageZoom(false);
       hideLoader();
       toggleSpaces(false);
       ex?.pause(true);
@@ -4800,6 +4812,8 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
       position: fixed;
       inset: 0;
       z-index: 40;
+      /* sin zoom por doble toque en los botones del recorrido */
+      touch-action: manipulation;
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
