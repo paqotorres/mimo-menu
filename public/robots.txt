@@ -1,0 +1,29 @@
+# Mimo Estudio & Barra · https://mimoestudio.mx
+# Todo el sitio es público. Buscadores y asistentes de IA son bienvenidos.
+
+User-agent: *
+Allow: /
+
+# Asistentes y buscadores de IA (permitidos de forma explícita)
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: Bingbot
+User-agent: DuckAssistBot
+User-agent: meta-externalagent
+User-agent: MistralAI-User
+User-agent: CCBot
+Allow: /
+
+Sitemap: https://mimoestudio.mx/sitemap.xml
+
+# Resumen para modelos de lenguaje: https://mimoestudio.mx/llms.txt

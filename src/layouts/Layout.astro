@@ -4,12 +4,69 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description?: string;
+  noindex?: boolean;
+  image?: string;
+  imageAlt?: string;
 }
 
 const {
   title,
   description = 'El menú de Mimo Estudio & Barra: café, bebidas frías, postres y extras.',
+  noindex = false,
+  image = '/og-menu.jpg',
+  imageAlt = 'Mimo Estudio & Barra',
 } = Astro.props;
+const ogImage = new URL(image, 'https://mimoestudio.mx').href;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://mimoestudio.mx').href;
+
+/* Datos del negocio para buscadores y asistentes de IA (schema.org) */
+const negocio = {
+  '@context': 'https://schema.org',
+  '@type': ['SportsActivityLocation', 'CafeOrCoffeeShop'],
+  '@id': 'https://mimoestudio.mx/#negocio',
+  name: 'Mimo Estudio & Barra',
+  description:
+    'Estudio de movimiento en Torreón que se renta por horas a coaches e instructoras para dar sus clases (barre, pilates, yoga, baile, suspensión, HIIT y más), con barra de café, jugos y postres.',
+  url: 'https://mimoestudio.mx/',
+  logo: 'https://mimoestudio.mx/m-logo.png',
+  image: ['https://mimoestudio.mx/og-estudio.jpg', 'https://mimoestudio.mx/recorrido/web/estudio-arcos-1.jpg'],
+  telephone: '+52 871 408 6618',
+  email: 'myrnavelazquez@mimoestudio.mx',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'Carretera Torreón - San Pedro 8500, Interior 6, La Conchita Roja, Ejido Ampliación Allende',
+    addressLocality: 'Torreón',
+    addressRegion: 'Coahuila',
+    postalCode: '27426',
+    addressCountry: 'MX',
+  },
+  geo: { '@type': 'GeoCoordinates', latitude: 25.6195041, longitude: -103.3922842 },
+  hasMap: 'https://www.google.com/maps?cid=437952549637086995',
+  sameAs: [
+    'https://www.instagram.com/mimoestudio.mx',
+    'https://www.facebook.com/mimoestudio.mx',
+    'https://www.google.com/maps?cid=437952549637086995',
+  ],
+  contactPoint: [
+    { '@type': 'ContactPoint', contactType: 'Renta del estudio y visitas', telephone: '+52 871 408 6618', email: 'myrnavelazquez@mimoestudio.mx', availableLanguage: 'es' },
+    { '@type': 'ContactPoint', contactType: 'Atención', email: 'alebourguet@mimoestudio.mx', availableLanguage: 'es' },
+  ],
+  hasMenu: 'https://mimoestudio.mx/menu/',
+  servesCuisine: ['Café', 'Jugos naturales', 'Postres'],
+  currenciesAccepted: 'MXN',
+  paymentAccepted: 'Efectivo, transferencia, tarjeta de crédito, tarjeta de débito',
+  amenityFeature: ['Sonido profesional', 'Clima controlado', 'Espejos', 'Anclajes de suspensión', 'Accesorios de entrenamiento', 'Vestidores y lockers', 'Baño'].map(
+    (name) => ({ '@type': 'LocationFeatureSpecification', name, value: true })
+  ),
+  makesOffer: [8, 12, 16, 20].map((h) => ({
+    '@type': 'Offer',
+    itemOffered: {
+      '@type': 'Service',
+      name: `Renta del estudio: paquete de ${h} horas al mes`,
+      description: 'Renta mensual del estudio para dar clases, con difusión en redes de Mimo y descuento en la barra. Precio por WhatsApp.',
+    },
+  })),
+};
 ---
 
 <!doctype html>
@@ -20,20 +77,28 @@ const {
     <meta name="description" content={description} />
     <link rel="icon" type="image/x-icon" href="/m-logo.ico" />
     <meta name="color-scheme" content="light dark" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="facebook-domain-verification" content="ngwrqsjwuabgmg2b4c0asto6rbvcny" />
     <title>{title}</title>
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="text/plain" title="Resumen para asistentes de IA" href="/llms.txt" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <script type="application/ld+json" set:html={JSON.stringify(negocio)} />
 
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content="https://mimoestudio.mx/og-menu.jpg" />
+    <meta property="og:site_name" content="Mimo Estudio & Barra" />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:url" content="https://mimoestudio.mx/" />
+    <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content="https://mimoestudio.mx/og-menu.jpg" />
+    <meta name="twitter:image" content={ogImage} />
   </head>
   <body>
     <slot />
