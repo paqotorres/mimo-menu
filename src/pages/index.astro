@@ -223,14 +223,6 @@ const paneles: Record<string, { titulo: string; intro: string; bloques: { titulo
   },
 };
 // CTA para coaches (botón fijo y panel de información)
-const fotosEstudio = [
-  { src: 'estudio-arcos-1', alt: 'Espejos de arco y anclajes de suspensión en el muro del estudio' },
-  { src: 'estudio-suspension-1', alt: 'Equipo de suspensión listo para la clase' },
-  { src: 'estudio-anclaje', alt: 'Detalle de un anclaje de suspensión junto al espejo en arco' },
-  { src: 'estudio-arco-vista', alt: 'La sala vista a través de uno de los arcos' },
-  { src: 'estudio-bocina', alt: 'Bocina, espejo y correas de suspensión en la sala' },
-  { src: 'estudio-arcos-2', alt: 'Los espejos de arco a lo largo de la sala' },
-];
 const coaches = [
   {
     id: 'majo',
@@ -286,7 +278,6 @@ const favoritos = [
   { foto: 'latte', nombre: 'Latte', precio: 78, nota: 'Caliente o frío' },
   { foto: 'pastel-sachers', nombre: 'Pastel Sachers', precio: 110, nota: 'Individual' },
   { foto: 'jugo-verde', nombre: 'Jugo verde', precio: 49, nota: 'Recién hecho' },
-  { foto: 'pastel-tres-leches', nombre: 'Pastel tres leches', precio: 110, nota: 'Individual' },
   { foto: 'panque-platano', nombre: 'Panqué de plátano', precio: 65, nota: 'Rebanada' },
   { foto: 'panque-naranja', nombre: 'Panqué de naranja', precio: 65, nota: 'Rebanada' },
 ];
@@ -452,7 +443,7 @@ const equipo = [
   { icon: 'ball', t: 'Pelotas, rodillos y aros', d: 'Accesorios a la mano, sin cargar nada.' },
   { icon: 'locker', t: 'Vestidores y baño', d: 'Tus alumnas llegan, se cambian y guardan sus cosas.' },
 ];
-const disciplinas = ['Barre', 'Pilates', 'Yoga', 'Ballet', 'Baile', 'Bungee Fitness', 'Suspensión', 'HIIT', 'Sculpt'];
+const disciplinas = ['Pilates', 'Yoga', 'Ballet', 'Baile', 'Bungee Fitness', 'Suspensión', 'HIIT', 'Sculpt'];
 const iconos: Record<string, string> = {
   sound: '<rect x="6" y="3" width="12" height="18" rx="3"/><circle cx="12" cy="14.5" r="3"/><circle cx="12" cy="7.5" r="1.2"/>',
   air: '<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>',
@@ -521,19 +512,14 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
     <!-- ================= EL ESTUDIO ================= -->
     <section class="studio" id="espacio" aria-labelledby="st-title">
       <div class="st-gear">
-        <figure class="st-tall st-slides" data-reveal="photo" data-slides>
-          {
-            fotosEstudio.map((f, i) => (
-              <img class={i === 0 ? 'on' : undefined} src={`/recorrido/web/${f.src}.jpg`} width="1100" height="1375" loading="lazy" decoding="async" alt={f.alt} />
-            ))
-          }
-          <span class="st-dots" aria-hidden="true">
-            {fotosEstudio.map((_, i) => <i class={i === 0 ? 'on' : undefined} />)}
-          </span>
-        </figure>
-        <div class="st-gear-copy">
+        <div class="st-gear-head">
           <h2 class="st-sub" id="st-title" data-reveal>Todo listo para que <em>solo llegues a dar tu clase.</em></h2>
-          <ul class="st-list">
+          <a class="st-link" href="#explorar" data-enter data-reveal style="--d:0.3s">
+            Recórrelo en 3D
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
+        </div>
+        <ul class="st-list">
             {
               equipo.map((e, i) => (
                 <li data-reveal style={`--d:${(0.06 * i).toFixed(2)}s`}>
@@ -547,15 +533,10 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
                 </li>
               ))
             }
-          </ul>
-          <a class="st-link" href="#explorar" data-enter data-reveal style="--d:0.3s">
-            Recórrelo en 3D
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </a>
-        </div>
+        </ul>
       </div>
 
-      <div class="st-marquee" aria-label={`Ideal para ${disciplinas.join(', ')}`}>
+      <div class="st-marquee" data-marquee aria-label={`Ideal para ${disciplinas.join(', ')}`} title="Arrastra para moverla">
         <div class="st-track" aria-hidden="true">
           {[0, 1].map(() => <span class="st-run">{disciplinas.map((d) => <span class="st-word">{d}<i>✦</i></span>)}</span>)}
         </div>
@@ -833,7 +814,11 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
         </div>
 
         <div class="ub-map" data-reveal="photo">
-          <iframe src={mapaEmbed} title="Mapa de Mimo Estudio & Barra" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+          <div class="ub-map-wait" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+            <span>Cargando mapa…</span>
+          </div>
+          <iframe data-src={mapaEmbed} title="Mapa de Mimo Estudio & Barra" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
         </div>
       </div>
     </section>
@@ -1813,38 +1798,95 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
       { rootMargin: '0px 0px -12% 0px', threshold: 0.12 }
     );
     document.querySelectorAll('[data-reveal]').forEach((el) => revealIO.observe(el));
-    // Fotos del estudio: cambian solas mientras la sección se ve
-    document.querySelectorAll<HTMLElement>('[data-slides]').forEach((box) => {
-      const imgs = [...box.querySelectorAll('img')];
-      const dots = [...box.querySelectorAll('.st-dots i')];
-      let cur = 0;
-      let timer = 0;
-      let visible = false;
-      const show = (n: number) => {
-        imgs[cur].classList.remove('on');
-        dots[cur]?.classList.remove('on');
-        cur = n % imgs.length;
-        imgs[cur].classList.add('on');
-        dots[cur]?.classList.add('on');
+    // Mapa: Google Maps pesa; se empieza a cargar con bastante anticipación (antes de llegar a la sección)
+    // y mientras tanto se ve un fondo con el pin, en lugar de un hueco.
+    document.querySelectorAll<HTMLIFrameElement>('.ub-map iframe[data-src]').forEach((fr) => {
+      const go = () => {
+        if (fr.src) return;
+        fr.addEventListener('load', () => fr.classList.add('is-ready'), { once: true });
+        fr.src = fr.dataset.src!;
       };
-      const stop = () => {
-        clearInterval(timer);
-        timer = 0;
-      };
-      const start = () => {
-        if (!timer && visible && !document.hidden) timer = window.setInterval(() => show(cur + 1), 4200);
-      };
-      // Cerca de la vista precarga todas, para que el cambio no parpadee
-      new IntersectionObserver(
+      const io = new IntersectionObserver(
         (ents) => {
-          visible = ents[0].isIntersecting;
-          if (!visible) return stop();
-          imgs.forEach((im) => (im.loading = 'eager'));
-          start();
+          if (ents[0].isIntersecting) {
+            io.disconnect();
+            go();
+          }
         },
-        { rootMargin: '200px 0px' }
-      ).observe(box);
-      document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+        { rootMargin: '1600px 0px' }
+      );
+      io.observe(fr);
+      // Si la página ya terminó de cargar y la compu está libre, se adelanta aunque no hayan bajado
+      addEventListener('load', () => ('requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 6000 }) : setTimeout(go, 4000)));
+    });
+    // Cinta de disciplinas: avanza sola; con el mouse encima se detiene y se puede arrastrar
+    // (o mover con el gesto horizontal del touchpad). En celular se arrastra con el dedo.
+    document.querySelectorAll<HTMLElement>('[data-marquee]').forEach((box) => {
+      const track = box.querySelector<HTMLElement>('.st-track')!;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const SPEED = 45; // px por segundo
+      let half = 0;
+      let x = 0;
+      let hover = false;
+      let drag: { x0: number; off: number; id: number } | null = null;
+      let visible = false;
+      let raf = 0;
+      let last = 0;
+      const measure = () => (half = track.scrollWidth / 2);
+      const wrap = (v: number) => ((v % half) + half) % half;
+      const paint = () => (track.style.transform = `translate3d(${-x}px, 0, 0)`);
+      const tick = (now: number) => {
+        raf = 0;
+        const dt = Math.min(0.05, (now - (last || now)) / 1000);
+        last = now;
+        if (!hover && !drag && !reduce) x = wrap(x + SPEED * dt);
+        paint();
+        if (visible) raf = requestAnimationFrame(tick);
+      };
+      const run = () => {
+        if (!raf && visible) {
+          last = 0;
+          raf = requestAnimationFrame(tick);
+        }
+      };
+      box.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && (hover = true));
+      box.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && (hover = false));
+      box.addEventListener('pointerdown', (e) => {
+        drag = { x0: e.clientX, off: x, id: e.pointerId };
+        box.setPointerCapture(e.pointerId);
+        box.classList.add('is-drag');
+      });
+      box.addEventListener('pointermove', (e) => {
+        if (drag && e.pointerId === drag.id) x = wrap(drag.off - (e.clientX - drag.x0));
+      });
+      const end = () => {
+        drag = null;
+        box.classList.remove('is-drag');
+      };
+      box.addEventListener('pointerup', end);
+      box.addEventListener('pointercancel', end);
+      box.addEventListener(
+        'wheel',
+        (e) => {
+          // solo el desplazamiento horizontal: la rueda normal sigue bajando la página
+          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+          e.preventDefault();
+          x = wrap(x + e.deltaX);
+        },
+        { passive: false }
+      );
+      box.addEventListener('dragstart', (e) => e.preventDefault());
+      measure();
+      paint();
+      new IntersectionObserver((ents) => {
+        visible = ents[0].isIntersecting;
+        if (visible) run();
+      }).observe(box);
+      addEventListener('resize', () => {
+        measure();
+        x = wrap(x);
+      });
+      document.fonts?.ready.then(measure);
     });
     // Coaches: al tocar una se pone a color y abre sus horarios
     document.querySelectorAll<HTMLElement>('[data-coaches]').forEach((grid) => {
@@ -2486,51 +2528,7 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
       display: grid;
       grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
       gap: clamp(32px, 6vw, 96px);
-      align-items: center;
-    }
-    .st-tall {
-      aspect-ratio: 4 / 5;
-      border-radius: 36px 160px 36px 36px;
-    }
-    /* Carrusel: las fotos se funden una sobre otra con un acercamiento lento */
-    .st-slides {
-      position: relative;
-      isolation: isolate;
-    }
-    .studio .st-slides img {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      transform: scale(1.08);
-      transition: opacity 1.3s ease, transform 6s linear;
-    }
-    .studio .st-slides img.on {
-      opacity: 1;
-      transform: scale(1);
-    }
-    .st-dots {
-      position: absolute;
-      left: 50%;
-      bottom: 18px;
-      translate: -50% 0;
-      display: flex;
-      gap: 7px;
-      padding: 7px 10px;
-      border-radius: 999px;
-      background: rgba(28, 30, 21, 0.28);
-      backdrop-filter: blur(6px);
-      z-index: 1;
-    }
-    .st-dots i {
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.55);
-      transition: width 0.4s ease, background 0.4s ease;
-    }
-    .st-dots i.on {
-      width: 20px;
-      background: #fff;
+      align-items: start;
     }
     .st-sub {
       font-size: clamp(2rem, 3.8vw, 3.4rem);
@@ -2545,8 +2543,11 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 26px 32px;
     }
-    .st-gear-copy .st-link {
-      margin-top: 40px;
+    .st-gear-head .st-sub {
+      margin-bottom: 0;
+    }
+    .st-gear-head .st-link {
+      margin-top: 36px;
     }
     .st-list li {
       display: flex;
@@ -2600,10 +2601,16 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
     .st-track {
       display: flex;
       width: max-content;
-      animation: st-marquee 38s linear infinite;
+      will-change: transform;
     }
-    .st-marquee:hover .st-track {
-      animation-play-state: paused;
+    .st-marquee {
+      cursor: grab;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .st-marquee.is-drag {
+      cursor: grabbing;
     }
     .st-run {
       display: flex;
@@ -2625,11 +2632,6 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
       font-size: 0.5em;
       color: #c3c79a;
     }
-    @keyframes st-marquee {
-      to {
-        transform: translateX(-50%);
-      }
-    }
     @media (max-width: 860px) {
       .studio {
         border-radius: 28px 28px 0 0;
@@ -2637,13 +2639,6 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
       }
       .st-gear {
         grid-template-columns: 1fr;
-      }
-      .st-tall {
-        aspect-ratio: 4 / 5;
-        max-width: 460px;
-        width: 100%;
-        justify-self: center;
-        border-radius: 26px 110px 26px 26px;
       }
       .st-list {
         grid-template-columns: 1fr;
@@ -3657,10 +3652,43 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
       height: 100%;
       border: 0;
       filter: grayscale(0.35) contrast(1.02);
-      transition: filter 0.5s ease;
     }
     .ub-map:hover iframe {
       filter: none;
+    }
+    .ub-map iframe {
+      transition: filter 0.5s ease, opacity 0.6s ease;
+    }
+    .ub-map iframe:not(.is-ready) {
+      opacity: 0;
+    }
+    .ub-map-wait {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 12px;
+      color: rgba(242, 239, 221, 0.55);
+      font: 500 0.9rem/1 'Poppins', system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(177, 183, 120, 0.16), transparent 60%),
+        repeating-linear-gradient(0deg, transparent 0 46px, rgba(242, 239, 221, 0.05) 46px 47px),
+        repeating-linear-gradient(90deg, transparent 0 46px, rgba(242, 239, 221, 0.05) 46px 47px),
+        #2a2c21;
+    }
+    .ub-map-wait svg {
+      width: 38px;
+      height: 38px;
+      fill: none;
+      stroke: var(--accent-mid);
+      stroke-width: 1.6;
+      animation: ub-pin 1.4s ease-in-out infinite;
+    }
+    @keyframes ub-pin {
+      50% {
+        transform: translateY(-6px);
+      }
     }
     @media (max-width: 860px) {
       .ubica {
@@ -3715,13 +3743,6 @@ const shortNames = { barra: 'Barra', vestidores: 'Vestidores', estudio: 'Estudio
       }
       [data-reveal='photo'] img {
         scale: 1;
-      }
-      .st-track {
-        animation: none;
-      }
-      .studio .st-slides img {
-        transform: none;
-        transition: opacity 0.6s ease;
       }
     }
 

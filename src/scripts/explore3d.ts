@@ -14,6 +14,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type ZoneId = 'estudio' | 'vestidores' | 'barra';
 export type Mode = 'aerea' | 'recorrido';
@@ -27,7 +28,7 @@ const EYE = 1.6;
 const AERIAL_WALLS = 0.42; // en vista aérea los muros se ven cortados (maqueta)
 
 const C = {
-  wall: 0xf2efe8,
+  wall: 0xefe5d1, // crema suave
   green: 0xb6c98c,
   greenDeep: 0x95a96a,
   dark: 0x232420,
@@ -263,10 +264,20 @@ export function createExplorer(opts: {
   } catch {
     return null;
   }
-  // Calidad: en el recorrido, nítido; en el video de fondo de la portada, ligero (no calienta la laptop)
-  const PR_WALK = Math.min(devicePixelRatio, coarse ? 1.5 : 1.75);
+  // Calidad adaptable: arranca ligera y, si la compu no alcanza ~38 cuadros por segundo, baja sola un escalón
+  // (0: sombreado de contacto + resolución normal, 1: sin sombreado, 2: resolución menor). Se recuerda en la sesión.
+  const QKEY = 'mimo3d-q';
+  let qLevel = 0;
+  try {
+    qLevel = Math.min(2, Number(sessionStorage.getItem(QKEY)) || 0);
+  } catch {}
+  const PR_BY_Q = coarse ? [1.25, 1.1, 0.9] : [1.5, 1.2, 0.95];
+  const prWalk = () => Math.min(devicePixelRatio, PR_BY_Q[qLevel]);
   const PR_CINE = Math.min(devicePixelRatio, 0.85);
-  renderer.setPixelRatio(PR_WALK);
+  renderer.setPixelRatio(prWalk());
+  // Solo se dibuja cuando algo cambia (cámara, cursor, texturas que terminan de cargar)
+  let forceDraw = 3;
+  const requestDraw = (n = 2) => (forceDraw = Math.max(forceDraw, n));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.9;
   renderer.shadowMap.enabled = !coarse;
@@ -280,9 +291,9 @@ export function createExplorer(opts: {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.75;
+  scene.environmentIntensity = 0.65;
   const BG_AERIAL = new THREE.Color(0x1c1e15);
-  const BG_WALK = new THREE.Color(0xdfe5e3);
+  const BG_WALK = new THREE.Color(0xe6dfd2);
   scene.background = BG_AERIAL.clone();
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 300);
@@ -293,8 +304,8 @@ export function createExplorer(opts: {
       composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
       gtao = new GTAOPass(scene, camera, 512, 512);
-      gtao.updateGtaoMaterial({ radius: 1.1, distanceExponent: 1.6, thickness: 1.6, scale: 1.6, samples: 16 });
-      gtao.updatePdMaterial({ radius: 6, samples: 12 });
+      gtao.updateGtaoMaterial({ radius: 1.1, distanceExponent: 1.6, thickness: 1.6, scale: 1.6, samples: 10 });
+      gtao.updatePdMaterial({ radius: 6, samples: 8 });
       gtao.blendIntensity = 1;
       composer.addPass(gtao);
       composer.addPass(new OutputPass());
@@ -304,8 +315,8 @@ export function createExplorer(opts: {
     }
   }
 
-  scene.add(new THREE.HemisphereLight(0xfffaf0, 0x48463c, 0.55));
-  const sun = new THREE.DirectionalLight(0xfff1dc, 1.3);
+  scene.add(new THREE.HemisphereLight(0xfff0d8, 0x4a4336, 0.62));
+  const sun = new THREE.DirectionalLight(0xffe4bf, 1.3);
   sun.position.set(-6, 16, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -318,11 +329,11 @@ export function createExplorer(opts: {
     l.position.set(X(px), 2.9, Z(py));
     scene.add(l);
   };
-  lamp(780, 470, 0xffe3bd, 9);
-  lamp(600, 560, 0xffe3bd, 6);
-  lamp(290, 330, 0xf4f6ff, 10, 12);
-  lamp(290, 540, 0xf4f6ff, 10, 12);
-  lamp(760, 270, 0xfff0dc, 5, 8);
+  lamp(780, 470, 0xffd9a8, 9);
+  lamp(600, 560, 0xffd9a8, 6);
+  lamp(290, 330, 0xffeedb, 10, 12);
+  lamp(290, 540, 0xffeedb, 10, 12);
+  lamp(760, 270, 0xffe6c8, 5, 8);
 
   const ground = new THREE.GridHelper(120, 120, 0x3a3d2c, 0x2c2e23);
   ground.position.y = -0.12;
@@ -331,7 +342,9 @@ export function createExplorer(opts: {
   const PLASTER = plasterTex();
   PLASTER.repeat.set(0.8, 0.8);
   /* Texturas reales (Poly Haven, CC0): se cargan aparte y sustituyen a las dibujadas cuando llegan */
-  const texLoader = new THREE.TextureLoader();
+  const loadMgr = new THREE.LoadingManager();
+  loadMgr.onProgress = () => requestDraw();
+  const texLoader = new THREE.TextureLoader(loadMgr);
   const maxAniso = Math.min(8, renderer.capabilities?.getMaxAnisotropy?.() ?? 8);
   const prepTex = (t: THREE.Texture, rx: number, ry = rx, srgb = false) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -343,7 +356,10 @@ export function createExplorer(opts: {
   /** Carga difuso + normal + rugosidad de una textura real; llama apply cuando están los tres. */
   function realSet(name: string, apply: (diff: THREE.Texture, nor: THREE.Texture, rough: THREE.Texture) => void) {
     Promise.all(['diff', 'nor_gl', 'rough'].map((k) => texLoader.loadAsync(`/recorrido/tex/${name}_${k}.jpg`)))
-      .then(([d, n, r]) => apply(d, n, r))
+      .then(([d, n, r]) => {
+        apply(d, n, r);
+        requestDraw();
+      })
       .catch(() => {}); // sin red: se quedan las texturas dibujadas
   }
   const plasterNor = prepTex(texLoader.load('/recorrido/tex/aplanado_nor_gl.jpg'), 1 / 1.6);
@@ -398,7 +414,7 @@ export function createExplorer(opts: {
   // Espejos con reflejo real (planar): se recalculan desde donde está la cámara, así que la escala siempre cuadra.
   // Van en la capa 1: la cámara principal los ve, pero los reflejos no ven otros espejos (sin recursión).
   const MIRROR_BACK = mat(0xb9bebe, { metal: 0.6, rough: 0.25 });
-  const MIRROR_RES = coarse ? 0.45 : 0.75;
+  const mirrorRes = () => (coarse ? 0.45 : 0.75) * (qLevel >= 2 ? 0.7 : 1);
   const reflectors: Reflector[] = [];
   camera.layers.enable(1);
   function mirror(geo: THREE.BufferGeometry, x: number, y: number, z: number, rotY = 0) {
@@ -718,7 +734,7 @@ export function createExplorer(opts: {
   }
 
   /* ---------- Estudio ---------- */
-  const MIRROR_FRAME = mat(0xf6f5f0, { rough: 0.5 });
+  const MIRROR_FRAME = mat(0xf3ecdf, { rough: 0.5 });
   box(60, 640, 520, 645, 2.0, MIRROR_BACK, { layer: 'tall', y0: 0.14, solid: false }); // espejo corrido (muro sur)
   mirror(new THREE.PlaneGeometry(9.2, 2.0), X(290), 1.14, Z(639.8), Math.PI);
   box(56, 637, 524, 646, 0.12, MIRROR_FRAME, { layer: 'tall', solid: false });
@@ -840,7 +856,10 @@ export function createExplorer(opts: {
 
   // Muro del logo (poniente): logo, bocina, pelotas rosas, banca, rodillos y aros
   const logoMat = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false });
-  const logoTex = logoTexture(() => (logoMat.needsUpdate = true));
+  const logoTex = logoTexture(() => {
+    logoMat.needsUpdate = true;
+    requestDraw();
+  });
   logoMat.map = logoTex;
   {
     const g = new THREE.PlaneGeometry(2.0, 2.0 * (314 / 1108));
@@ -917,12 +936,11 @@ export function createExplorer(opts: {
   box(680, 196, 684, 206, VH, olive, { layer: 'tall' }); // frente oriente, a los lados del vano
   box(680, 252, 684, 261, VH, olive, { layer: 'tall' });
   box(680, 206, 684, 252, VH - 2.12, olive, { layer: 'tall', y0: 2.12, solid: false });
-  // Espejo de arco recargado en el muro del fondo, 2 sillas altas, cortina gris con su riel
+  // Espejo de arco recargado en el muro del fondo, una silla alta, cortina gris con su riel
   mirror(new THREE.ShapeGeometry(archShape(0.74, 1.8), 24), X(603.2), 0.03, Z(229), Math.PI / 2);
   box(602, 210, 603, 248, 0.05, MIRROR_FRAME, { layer: 'tall', y0: 0, solid: false });
-  barStool(636, 232, Math.PI / 2 + 0.25, false);
-  barStool(650, 248, Math.PI / 2 - 0.15, false);
-  solids.push([X(625), Z(220), X(662), Z(258)]);
+  barStool(642, 238, Math.PI / 2 + 0.1, false);
+  solids.push([X(628), Z(224), X(656), Z(252)]);
   {
     const g = piece(686, 229, Math.PI / 2, 'tall');
     rod(g, V3(-0.5, 2.13, 0), V3(0.5, 2.13, 0), 0.01, metalBlack);
@@ -1137,7 +1155,7 @@ export function createExplorer(opts: {
     add(geo, limeWall, 'tall', X(955), 0, Z(y1));
     solids.push([X(935), Z(y1), X(955), Z(y2)]);
     // interior del nicho en blanco (fondo y orillas)
-    onWallX(archShape((b - a) / PX, spring + r), 954.9, (a + b) / 2, 0, mat(0xf1ede3, { rough: 0.9, map: PLASTER }), -1, 'tall', 0.005);
+    onWallX(archShape((b - a) / PX, spring + r), 954.9, (a + b) / 2, 0, mat(0xece1cb, { rough: 0.9, map: PLASTER }), -1, 'tall', 0.005);
   }
   {
     const g = piece(945, 549);
@@ -1235,7 +1253,7 @@ export function createExplorer(opts: {
     const zy1 = Math.min(y1, y2) + (ny < 0 ? -0.6 : 0), zy2 = Math.max(y1, y2) + (ny > 0 ? 0.6 : 0);
     box(zx1, zy1, zx2, zy2, 0.08, mat(color, { rough: 0.5 }), { layer: 'tall', solid: false, pick: false });
   }
-  const zWhite = 0xf7f6f1, zTile = 0xe4dfd2;
+  const zWhite = 0xf3ecdd, zTile = 0xe4dbc8;
   skirting(56, 195, 500, 195, 0, 1, zWhite); // estudio
   skirting(45, 206, 45, 632, 1, 0, zWhite);
   skirting(535, 195, 535, 235, -1, 0, zWhite);
@@ -1405,6 +1423,49 @@ export function createExplorer(opts: {
     return out;
   }
 
+  /* ---------- Unir piezas fijas ---------- */
+  // Cada mueble está hecho de muchas piezas y dibujarlas una por una (y otra vez en cada espejo) es lo que más pesa.
+  // Las que comparten material se juntan en una sola malla por capa. Las originales quedan ocultas, solo para el clic.
+  function mergeStatic(group: THREE.Group) {
+    group.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+    const others = Object.values(groups).filter((g) => g !== group);
+    const buckets = new Map<string, { m: THREE.Material; cast: boolean; recv: boolean; geos: THREE.BufferGeometry[]; meshes: THREE.Mesh[] }>();
+    group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || mesh instanceof Reflector || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
+      for (let a = mesh.parent; a && a !== group; a = a.parent) if (others.includes(a as THREE.Group)) return;
+      const m = mesh.material as THREE.Material;
+      if (Array.isArray(mesh.material) || m.transparent || mesh.renderOrder !== 0 || !mesh.visible) return;
+      const rel = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
+      if (rel.determinant() <= 0) return;
+      const geo = mesh.geometry;
+      const attrs = Object.keys(geo.attributes).sort().join(',');
+      const key = `${m.uuid}|${mesh.castShadow}|${mesh.receiveShadow}|${geo.index ? 'i' : 'n'}|${attrs}`;
+      let b = buckets.get(key);
+      if (!b) buckets.set(key, (b = { m, cast: mesh.castShadow, recv: mesh.receiveShadow, geos: [], meshes: [] }));
+      const g = geo.clone();
+      g.morphAttributes = {};
+      g.clearGroups();
+      g.applyMatrix4(rel);
+      b.geos.push(g);
+      b.meshes.push(mesh);
+    });
+    for (const b of buckets.values()) {
+      if (b.meshes.length < 2) continue;
+      const merged = mergeGeometries(b.geos, false);
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, b.m);
+      mesh.castShadow = b.cast;
+      mesh.receiveShadow = b.recv;
+      group.add(mesh);
+      for (const o of b.meshes) o.visible = false;
+    }
+  }
+  mergeStatic(groups.base);
+  mergeStatic(groups.tall);
+  mergeStatic(groups.ceil);
+
   /* ---------- Marcas en el piso ---------- */
   const cursor = new THREE.Group();
   {
@@ -1542,7 +1603,7 @@ export function createExplorer(opts: {
     renderer.setSize(W, H, false);
     composer?.setPixelRatio(renderer.getPixelRatio());
     composer?.setSize(W, H);
-    const pr = renderer.getPixelRatio() * (cine && !rec ? 0.4 : MIRROR_RES);
+    const pr = renderer.getPixelRatio() * (cine && !rec ? 0.4 : mirrorRes());
     for (const r of reflectors) r.getRenderTarget().setSize(Math.round(W * pr), Math.round(H * pr));
     camera.aspect = W / H;
     const tan = Math.tan(THREE.MathUtils.degToRad(36 / 2));
@@ -1550,6 +1611,7 @@ export function createExplorer(opts: {
     fitDist = Math.max(spanH / 0.8, spanW / camera.aspect / 0.92) / (2 * tan);
     orbit.tDist = clamp(orbit.tDist, fitDist * 0.45, fitDist * 1.4);
     camera.updateProjectionMatrix();
+    requestDraw();
   }
 
   /* ---------- Cámara ---------- */
@@ -1826,6 +1888,7 @@ export function createExplorer(opts: {
   let last = performance.now();
   let lastPose = '';
   let lastDraw = 0, shadowT = -1;
+  let drawKey = '', lastFull = 0, lastRender = 0, fAcc = 0, fN = 0;
   let rec = false; // grabando el video de la portada: máxima calidad cuadro por cuadro
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
@@ -1951,15 +2014,44 @@ export function createExplorer(opts: {
         opts.onPose(me.pos.x * PX + 500, me.pos.y * PX + 419, me.yaw);
       }
     }
+    // Sin cambios desde el último cuadro: no se vuelve a dibujar (la compu descansa cuando no te mueves)
+    const cp = camera.position, cq = camera.quaternion;
+    const key = `${cp.x.toFixed(4)}|${cp.y.toFixed(4)}|${cp.z.toFixed(4)}|${cq.x.toFixed(5)}|${cq.y.toFixed(5)}|${cq.z.toFixed(5)}|${cq.w.toFixed(5)}|${camera.fov.toFixed(2)}|${cursor.visible ? cursor.position.x.toFixed(3) + ',' + cursor.position.z.toFixed(3) : '-'}|${hoverSpot?.id ?? ''}`;
+    const moved = key !== drawKey;
+    if (!moved && forceDraw <= 0 && !rec && now - lastFull < 1500) return;
+    drawKey = key;
+    lastFull = now;
+    if (!moved && forceDraw > 0) forceDraw--;
+
     if (t !== shadowT) {
       renderer.shadowMap.needsUpdate = true;
       shadowT = t;
     }
-    if (composer) {
-      // en la vista aérea lejana el efecto casi no aporta: se apaga para ir ligero
-      gtao!.enabled = t > 0.5 && (!cine || rec);
-      composer.render();
-    } else renderer.render(scene, camera);
+    // Sombreado de contacto solo adentro, en calidad alta (en la vista aérea lejana casi no aporta)
+    if (composer && qLevel === 0 && t > 0.5 && (!cine || rec)) composer.render();
+    else renderer.render(scene, camera);
+
+    // ¿Va lento? Se miden solo cuadros dibujados seguidos (mientras te mueves) y se baja la calidad si hace falta
+    if (!cine && !rec) {
+      const gap = now - lastRender;
+      lastRender = now;
+      if (gap < 250) {
+        fAcc += gap;
+        fN++;
+      }
+      if (fN >= 30) {
+        const ms = fAcc / fN;
+        fAcc = fN = 0;
+        if (ms > 26 && qLevel < 2) {
+          qLevel++;
+          try {
+            sessionStorage.setItem(QKEY, String(qLevel));
+          } catch {}
+          renderer.setPixelRatio(prWalk());
+          resize();
+        }
+      }
+    }
   }
   let raf = 0;
   const ro = new ResizeObserver(resize);
@@ -1983,7 +2075,7 @@ export function createExplorer(opts: {
         orbit.theta = -0.5;
         orbit.phi = 0.9;
         orbit.dist = orbit.tDist = clamp(30, fitDist * 0.45, fitDist * 1.4);
-        renderer.setPixelRatio(PR_WALK);
+        renderer.setPixelRatio(prWalk());
         resize();
         return;
       }
@@ -1999,7 +2091,7 @@ export function createExplorer(opts: {
     /** Para grabar el video de la portada: calidad máxima y dibujo manual de cada cuadro. */
     record(on: boolean) {
       rec = on;
-      renderer.setPixelRatio(on ? 1 : cine ? PR_CINE : PR_WALK);
+      renderer.setPixelRatio(on ? 1 : cine ? PR_CINE : prWalk());
       resize();
     },
     /** Dibuja exactamente el segundo `sec` del video (solo con record(true)). */
@@ -2051,6 +2143,7 @@ export function createExplorer(opts: {
     },
     pause(p: boolean) {
       paused = p;
+      requestDraw();
       if (p) releaseAll();
       if (!p) last = performance.now();
     },
